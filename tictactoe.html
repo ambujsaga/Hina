@@ -428,10 +428,10 @@ function build3D(stage,cb){
   sun.shadow.mapSize.set(1024,1024); const sc=sun.shadow.camera; sc.left=sc.bottom=-8; sc.right=sc.top=8; sc.near=1; sc.far=30; sun.shadow.bias=-.0004; scene.add(sun);
   const pl1=new THREE.PointLight(0xff4d7d,.6,26), pl2=new THREE.PointLight(0xffd24a,.6,26);
   pl1.position.set(-7,4,-5); pl2.position.set(7,4,5); scene.add(pl1,pl2);
-  const platform=new THREE.Mesh(new THREE.CylinderGeometry(5.7,6,.5,64),new THREE.MeshStandardMaterial({color:0xfffdf4,roughness:.6}));
+  const platform=new THREE.Mesh(slabGeo(9.2,9.2,.5,.6,.08),new THREE.MeshStandardMaterial({color:0xfffdf4,roughness:.6}));
   platform.position.y=-.75; platform.receiveShadow=true; scene.add(platform);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(5.9,.09,12,96),new THREE.MeshBasicMaterial({color:0x1b1b2f}));
-  ring.rotation.x=Math.PI/2; ring.position.y=-.5; scene.add(ring);
+  const ring=new THREE.Mesh(slabGeo(9.7,9.7,.3,.7,.06),new THREE.MeshBasicMaterial({color:0x1b1b2f}));
+  ring.position.y=-.95; scene.add(ring);
   const base=new THREE.Mesh(slabGeo(7.6,7.6,.4,.5,.08),new THREE.MeshStandardMaterial({color:0x1b1b2f,roughness:.4,metalness:.2}));
   base.position.y=-.2; base.receiveShadow=true; base.castShadow=true; scene.add(base);
   const SP=2.3, TILE=new THREE.Color(0xfffdf4), tiles=[], tg=slabGeo(2.05,2.05,.34,.3,.06), tmp=new THREE.Color();
@@ -490,7 +490,7 @@ function spawnConfetti(n,big){
     tiles.forEach(t=>{ t.position.y=.17; });
   }
   /* camera + input */
-  let theta=0,phi=.92,tTheta=0,tPhi=.92,radius=16.5,down=false,dragged=false,sx=0,sy=0,lx=0,ly=0;
+  let theta=0,phi=.1,tTheta=0,tPhi=.1,radius=14.5,down=false,dragged=false,sx=0,sy=0,lx=0,ly=0;
   const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
   function pick(ev){
     const r=canvas.getBoundingClientRect();
@@ -513,7 +513,7 @@ function spawnConfetti(n,big){
   canvas.addEventListener('pointerleave',()=>{ hover=-1; });
   function resize(){
     const w=stage.clientWidth,h=stage.clientHeight; if(!w||!h)return;
-    R.setSize(w,h,false); camera.aspect=w/h; radius=16.5/Math.min(1,camera.aspect); camera.updateProjectionMatrix();
+    R.setSize(w,h,false); camera.aspect=w/h; radius=14.5/Math.min(1,camera.aspect); camera.updateProjectionMatrix();
   }
   if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);
   window.addEventListener('resize',resize);
