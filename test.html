@@ -189,6 +189,7 @@ button:focus-visible,input:focus-visible{outline:4px dashed var(--pink);outline-
 .onqr #onQrImg{width:100%;max-width:220px;line-height:0;border:4px solid #1b1b2f;border-radius:14px;overflow:hidden;background:#fff;box-shadow:4px 4px 0 var(--shadow)}
 .onqr #onQrImg svg{display:block;width:100%;height:auto}
 .oncodesm{font:400 22px var(--display);letter-spacing:4px;text-align:center;line-height:1}
+.onlt{display:inline-flex;align-items:center;border:3px solid #1b1b2f;background:#fff;color:#1b1b2f;border-radius:999px;padding:4px 12px 2px;font:400 18px var(--display);letter-spacing:1px;box-shadow:3px 3px 0 var(--shadow)}
 .onfoot{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .chat{margin-top:12px;padding:10px;background:var(--card);color:var(--ink);border:4px solid #1b1b2f;border-radius:22px;box-shadow:5px 5px 0 var(--shadow);display:flex;flex-direction:column;gap:8px}
 .chatlist{max-height:150px;min-height:44px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
@@ -228,7 +229,7 @@ button:focus-visible,input:focus-visible{outline:4px dashed var(--pink);outline-
       <h2>Room code</h2>
       <div class="onqr"><div id="onQrImg"></div><div class="oncodesm" id="onShowCode"></div></div>
       <div class="onmsg" id="onTimer" role="timer" style="color:var(--ink)" hidden></div>
-      <div class="onfoot"><button class="pill" id="onCopy" type="button">Copy code</button><button class="pill" id="onShare" type="button">Share</button></div>
+      <div class="onfoot"><button class="pill" id="onCopy" type="button">Copy code</button><button class="pill" id="onShare" type="button">Share</button><span class="onlt" id="onLinkT" role="timer" hidden></span></div>
       <h2>Your colour</h2>
       <div class="colrow" id="onCols"></div>
       <h2>Players <span id="onCnt"></span></h2>
@@ -1028,20 +1029,24 @@ function onPickColor(c) {
   }).then(r => { if (!r.committed && clash) onTaken(c, clash.name); }).catch(() => {});
 }
 /* ---------- Room expiry: host's room closes if nobody joins in ROOM_WAIT seconds ---------- */
-const ROOM_WAIT = 90;
+const ROOM_WAIT = 90;   /* before a share link is made */
+const LINK_WAIT = 300;  /* after the host creates the share link: 5 minutes */
 function onTimerStop() {
   if (OR.tmr) { clearInterval(OR.tmr); OR.tmr = null; }
   OR.dl = 0;
   const t = $('#onTimer'); if (t) t.hidden = true;
+  const l = $('#onLinkT'); if (l) l.hidden = true;
 }
 function onTimerTick() {
   const left = Math.max(0, Math.ceil((OR.dl - Date.now()) / 1000));
-  $('#onTimer').textContent = 'Room expires in ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' if nobody joins';
+  const mm = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  if (OR.linked) $('#onLinkT').textContent = 'Expires in ' + mm;
+  else $('#onTimer').textContent = 'Room expires in ' + mm + ' if nobody joins';
   if (left <= 0) onExpire();
 }
 function onTimerSync(n) {
   if (!OR.host || OR.inGame || !OR.ref || n >= 2) { onTimerStop(); return; }
-  if (!OR.tmr) { OR.dl = Date.now() + ROOM_WAIT * 1000; $('#onTimer').hidden = false; onTimerTick(); if (OR.dl) OR.tmr = setInterval(onTimerTick, 1000); }
+  if (!OR.tmr) { OR.dl = Date.now() + (OR.linked ? LINK_WAIT : ROOM_WAIT) * 1000; $('#onTimer').hidden = !!OR.linked; $('#onLinkT').hidden = !OR.linked; onTimerTick(); if (OR.dl) OR.tmr = setInterval(onTimerTick, 1000); }
 }
 function onExpire() {
   onTimerStop();
@@ -1104,7 +1109,7 @@ function onGo(host) {
   });
 }
 function onEnter(code, name, host) {
-  Object.assign(OR, { code: code, name: name, host: host, inGame: false, gid: '', players: {}, meta: null, hadMe: false, hostId: host ? OR.id : '' });
+  Object.assign(OR, { linked: false, code: code, name: name, host: host, inGame: false, gid: '', players: {}, meta: null, hadMe: false, hostId: host ? OR.id : '' });
   const db = onDb(), r = db.ref('rooms/' + code + '/ludo');
   saveRecent(code);
   OR.ref = r; OR.pref = r.child('players/' + OR.id);
@@ -1328,6 +1333,8 @@ $('#onCols').addEventListener('click', e => {
 $('#onShare').addEventListener('click', async () => {
   if (!OR.code) return;
   const link = roomLink(OR.code), btn = $('#onShare');
+  /* link created: the 5-minute expiry starts now (shown beside this button) */
+  if (OR.host && !OR.inGame && OR.ref && !OR.linked) { OR.linked = true; onTimerStop(); onTimerSync(lobbyList().slice(0, 4).length); }
   if (navigator.share) {
     try { await navigator.share({ title: 'Online Ludo', text: 'Join my Ludo game!', url: link }); return; }
     catch (e) { if (e && e.name === 'AbortError') return; }
