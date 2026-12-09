@@ -727,7 +727,7 @@ function toMenu() {
 function goHome() {
   const wait = OR.ref ? 400 : 0;   /* time to tell the room that we left */
   onlineTeardown();
-  setTimeout(() => { window.location.href = 'index.html'; }, wait);
+  setTimeout(() => { window.location.href = 'online-ludo.html'; }, wait);
 }
 $('#menuBtn').addEventListener('click', () => {
   if (!S || matchDone) { goHome(); return; }
