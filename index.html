@@ -1750,7 +1750,7 @@ input[type=range]{touch-action:none}
   .other .quote{background:rgba(27,27,47,.08);border-left:4px solid var(--pink)}
   .bubble.imgb .quote{margin:4px 4px 6px}
   /* ---- Link preview card (link ka logo + title + Open) ---- */
-  .lk{display:flex;align-items:center;gap:8px;margin:7px 0 2px;padding:6px 8px;background:#fff;color:#1b1b2f;border:3px solid #1b1b2f;border-radius:14px;box-shadow:2px 2px 0 var(--shadow);cursor:pointer;max-width:260px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;text-align:left;white-space:normal}
+  .lk{text-decoration:none;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:8px;margin:7px 0 2px;padding:6px 8px;background:#fff;color:#1b1b2f;border:3px solid #1b1b2f;border-radius:14px;box-shadow:2px 2px 0 var(--shadow);cursor:pointer;max-width:260px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;text-align:left;white-space:normal}
   .lk:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--shadow)}
   .lkI{width:30px;height:30px;flex:none;display:grid;place-items:center;background:var(--paper);border:2px solid #1b1b2f;border-radius:9px;overflow:hidden;font-size:15px;line-height:1}
   .lkI img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
@@ -3171,18 +3171,34 @@ function lkFetch(box, info) {
     .then(j => {
       clearTimeout(tm);
       const d = j && j.status === 'success' && j.data;
-      if (!d) return;
+      if (!d) { lkFetch2(box, info); return; }
       const v = { t: String(d.title || d.publisher || '').trim().slice(0, 120), l: (d.logo && d.logo.url) || '' };
       if (!v.t && !v.l) return;
       lkSave(info.url, v);
       if (box.isConnected) lkFill(box, info, v);
     })
-    .catch(() => { clearTimeout(tm); });
+    .catch(() => { clearTimeout(tm); lkFetch2(box, info); });
+}
+function lkFetch2(box, info) {
+  // microlink na chale to doosra service try karo
+  fetch('https://noembed.com/embed?url=' + encodeURIComponent(info.url))
+    .then(r => r.json())
+    .then(j => {
+      const t = String((j && j.title) || '').trim().slice(0, 120);
+      if (!t) return;
+      const v = { t: t, l: '' };
+      lkSave(info.url, v);
+      if (box.isConnected) lkFill(box, info, v);
+    })
+    .catch(() => {});
 }
 function lkBuild(info) {
-  const box = document.createElement('div');
+  const box = document.createElement('a');
   box.className = 'lk';
-  box.setAttribute('role', 'link');
+  box.href = info.url;
+  box.target = '_blank';
+  box.rel = 'noopener noreferrer';
+  box.draggable = false;
   box.dataset.url = info.url;
   box.innerHTML = '<span class="lkI">🔗</span><span class="lkB"><span class="lkT"></span><span class="lkH"></span></span><span class="lkO">Open ↗</span>';
   box.querySelector('.lkH').textContent = info.host;
@@ -3942,14 +3958,7 @@ msgsEl.addEventListener('click', e => {
 });
 msgsEl.addEventListener('click', e => {
   const lk = e.target.closest('.lk');
-  if (!lk) return;
-  e.preventDefault();
-  if (Date.now() - swipedAt < 400) return;
-  const t = Date.now(), u = lk.dataset.url;
-  setTimeout(() => {
-    if (dtapAt >= t) return; // double tap = emoji reaction, link nahi khulega
-    try { const w = window.open(u, '_blank', 'noopener,noreferrer'); if (!w) location.href = u; } catch (_) {}
-  }, 330);
+  if (lk && Date.now() - swipedAt < 400) e.preventDefault(); // swipe-reply ke baad link na khule
 });
 </script>
 </template>
