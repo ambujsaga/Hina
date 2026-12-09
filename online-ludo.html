@@ -1121,9 +1121,9 @@ function onClosed(msg) {
 function onGo(host) {
   ac();
   let code = cleanCode($('#onCode').value);
-  if (host && !code) { code = Math.random().toString(36).slice(2, 7).toUpperCase(); $('#onCode').value = code; }
   const name = $('#onName').value.trim().slice(0, 10);
   if (!name) { onMsg('Please enter your name.'); return; }
+  if (host && !code) { onMsg('Please enter a room code first, then tap Create Room.'); $('#onCode').focus(); return; }
   if (code.length < 4) { onMsg('Enter a room code (at least 4 characters).'); return; }
   lss('mludo_name', name); onMsg('Connecting...'); onBusy(true);
   onFb(() => {
